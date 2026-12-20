@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Caption Forge</string>
+    <string name="title_activity_main">Caption Forge</string>
+    <string name="package_name">com.captionforge.app</string>
+    <string name="custom_url_scheme">com.captionforge.app</string>
+</resources>
