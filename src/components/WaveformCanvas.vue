@@ -1,0 +1,9 @@
+<script setup>
+import { ref, onMounted, onBeforeUnmount, watch, nextTick } from 'vue';
+const props=defineProps({waveform:{type:Object,default:null},durationMs:{type:Number,default:0},current:{type:Number,default:0}});
+const emit=defineEmits(['seek']);const canvas=ref(null);let observer;
+function draw(){const element=canvas.value;if(!element)return;const rect=element.getBoundingClientRect(),ratio=window.devicePixelRatio||1;element.width=Math.max(1,Math.round(rect.width*ratio));element.height=Math.max(1,Math.round(rect.height*ratio));const ctx=element.getContext('2d');ctx.scale(ratio,ratio);const width=rect.width,height=rect.height;ctx.clearRect(0,0,width,height);ctx.fillStyle='#181a23';ctx.fillRect(0,0,width,height);if(!props.waveform?.buckets.length)return;const {buckets}=props.waveform;ctx.strokeStyle='#8e83c6';ctx.lineWidth=1;ctx.beginPath();for(let x=0;x<Math.ceil(width);x++){const a=Math.floor(x*buckets.length/width),b=Math.max(a+1,Math.floor((x+1)*buckets.length/width));let min=32767,max=-32767;for(let i=a;i<Math.min(b,buckets.length);i++){min=Math.min(min,buckets[i].min);max=Math.max(max,buckets[i].max)}ctx.moveTo(x+.5,height/2-max/32767*height*.45);ctx.lineTo(x+.5,height/2-min/32767*height*.45)}ctx.stroke();if(props.durationMs>0){ctx.fillStyle='#d4c8ff';ctx.fillRect(Math.max(0,Math.min(width,props.current/props.durationMs*width)),0,1,height)}}
+function seek(event){const r=canvas.value.getBoundingClientRect();if(props.durationMs>0)emit('seek',Math.round(Math.max(0,Math.min(1,(event.clientX-r.left)/r.width))*props.durationMs))}
+onMounted(()=>{observer=new ResizeObserver(draw);observer.observe(canvas.value);draw()});onBeforeUnmount(()=>observer?.disconnect());watch(()=>[props.waveform,props.current,props.durationMs],()=>nextTick(draw));
+</script>
+<template><canvas ref="canvas" class="waveform-canvas" aria-label="Decoded audio waveform; click to seek" @click="seek"></canvas></template>

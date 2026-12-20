@@ -1,0 +1,4 @@
+import {test} from 'node:test';import assert from 'node:assert/strict';import {quantizeSample,waveformBuckets,findQuietRegions} from '../src/engine/waveform.js';
+test('PCM quantization clamps and rounds half away from zero',()=>{assert.equal(quantizeSample(2),32767);assert.equal(quantizeSample(-2),-32767);assert.equal(quantizeSample(.5/32767),1);assert.equal(quantizeSample(-.5/32767),-1)});
+test('aggregates decoded samples across channels with exact energy',()=>{const w=waveformBuckets([new Float32Array([0,1,-1,0]),new Float32Array([0,0,0,0])],1000,2);assert.deepEqual(w.buckets,[{min:0,max:32767,sumSquares:1073676289,count:4},{min:-32767,max:0,sumSquares:1073676289,count:4}])});
+test('silence lens uses minimum length and padding',()=>{const w=waveformBuckets([new Float32Array(500)],1000,20);assert.deepEqual(findQuietRegions(w),[{startMs:80,endMs:420,durationMs:340}]);assert.deepEqual(findQuietRegions(waveformBuckets([new Float32Array(300)],1000,20)),[])});
