@@ -1,0 +1,3 @@
+import {test} from 'node:test';import assert from 'node:assert/strict';import {parseTime,formatTime,parseSubtitles,exportSubtitles} from '../src/engine/subtitles.js';
+test('hand checked timestamps and invalid components',()=>{assert.equal(parseTime('00:00:01,500'),1500);assert.equal(parseTime('01:02:03,456'),3723456);assert.equal(parseTime('99:59:59,999'),359999999);assert.throws(()=>parseTime('00:60:00,000'));assert.equal(formatTime(90250),'00:01:30,250')});
+test('SRT roundtrip and malformed block review',()=>{const r=parseSubtitles('1\r\n00:00:01,000 --> 00:00:02,000\r\nHello\r\nworld\r\n\r\nbad block');assert.equal(r.cues.length,1);assert.equal(r.errors.length,1);assert.match(exportSubtitles(r.cues),/Hello\r\nworld/)});

@@ -1,0 +1,44 @@
+name: Experimental Android debug APK
+on:
+  push:
+    branches: ['arena/f82bdcaa-captiony-forgey']
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+          cache: npm
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Install Android SDK 34
+        run: |
+          echo "ANDROID_HOME=$ANDROID_HOME"
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'platforms;android-34' 'build-tools;34.0.0'
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+      - run: npx cap sync android
+      - name: Build debug-signed APK
+        working-directory: android
+        run: ./gradlew --no-daemon testDebugUnitTest assembleDebug
+      - name: Verify APK signature, package and permissions
+        run: scripts/verify-apk.sh android/app/build/outputs/apk/debug/app-debug.apk verification-report.json
+      - name: Upload experimental debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: caption-forge-experimental-debug-apk
+          path: |
+            android/app/build/outputs/apk/debug/app-debug.apk
+            verification-report.json
+          if-no-files-found: error
+          retention-days: 30
